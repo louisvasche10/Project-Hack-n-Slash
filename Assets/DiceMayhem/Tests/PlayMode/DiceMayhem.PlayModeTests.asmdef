@@ -1,0 +1,6 @@
+{
+  "name": "DiceMayhem.PlayModeTests",
+  "rootNamespace": "DiceMayhem.Tests",
+  "references": ["DiceMayhem.Runtime", "Unity.InputSystem", "Unity.InputSystem.TestFramework"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

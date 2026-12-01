@@ -1,0 +1,5 @@
+{
+  "name": "DiceMayhem.Runtime",
+  "rootNamespace": "DiceMayhem",
+  "references": ["Unity.InputSystem", "UnityEngine.UI"]
+}
