@@ -25,10 +25,13 @@ namespace DiceMayhem
 
             head = 0;
             untilNextSample = sampleInterval;
-            Array.Fill(history, new Pose(player.Position, player.transform.rotation));
+            Array.Fill(history, new Pose(player.Position, player.Facing.rotation));
             PlaceCopies(player);
             foreach (Transform copy in copies)
+            {
+                copy.rotation = player.Facing.rotation;
                 copy.gameObject.SetActive(true);
+            }
         }
 
         public void Step(MayhemPlayer player, float dt)
@@ -38,7 +41,7 @@ namespace DiceMayhem
             {
                 untilNextSample += sampleInterval;
                 head = (head + 1) % history.Length;
-                history[head] = new Pose(player.Position, player.transform.rotation);
+                history[head] = new Pose(player.Position, player.Facing.rotation);
             }
             PlaceCopies(player);
         }
@@ -51,7 +54,8 @@ namespace DiceMayhem
                 float side = (i - (copies.Length - 1) * .5f) * lateralSpace;
                 Vector3 offset = past.rotation * new Vector3(side, 0f, -.75f - i * .29f);
                 Vector3 point = player.Arena.Clamp(past.position + offset);
-                copies[i].SetPositionAndRotation(point, past.rotation);
+                // L'historique place le double. Son tir oriente ensuite son masque vers sa cible.
+                copies[i].position = point;
             }
         }
 

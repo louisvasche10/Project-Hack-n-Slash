@@ -12,14 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e00c905591f239f41b52bc2cbcdf86f6, type: 3}
   m_Name: 09 Glitch
   m_EditorClassIdentifier: DiceMayhem.Runtime::DiceMayhem.Glitch
-  displayName: Glitch
+  displayName: "\xC9p\xE9e orbitale"
   tint: {r: 0.66, g: 1, b: 0.18, a: 1}
   shape: 0
   speedFactor: 1
   bodyScale: 1
   zoomBonus: 0
-  interval: 0.69
-  range: 8.5
-  minimumTravel: 1.8
-  width: 1.4
+  interval: 0.83
+  sweepDuration: 0.48
+  reach: 4.1
   damage: 32
+  push: 16

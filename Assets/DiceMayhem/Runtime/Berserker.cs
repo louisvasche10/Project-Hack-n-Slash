@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace DiceMayhem
 {
-    // La charge de proximité se déclenche au contact, avec un coup plus large au clic.
+    // Le coup de zone se déclenche automatiquement à portée d'un ennemi.
     public sealed class Berserker : MayhemAbility
     {
         [Header("Charge")]
@@ -10,20 +10,12 @@ namespace DiceMayhem
         [SerializeField, Min(.1f)] float range = 2.8f, damage = 31f, push = 17f;
         [SerializeField, Min(1f)] float slamMultiplier = 1.42f;
 
-        public override void Tick(MayhemPlayer player, ref float timer, float dt)
+        public override void Attack(MayhemPlayer player, ref float timer)
         {
-            if (timer <= 0 && player.Arena.Nearest(player.Position, range) != null)
-                Slam(player, ref timer, range);
-        }
+            float distance = range * slamMultiplier;
+            if (timer > 0f || player.Arena.Nearest(player.Position, distance) == null)
+                return;
 
-        public override void Press(MayhemPlayer player, ref float timer)
-        {
-            if (timer <= 0)
-                Slam(player, ref timer, range * slamMultiplier);
-        }
-
-        void Slam(MayhemPlayer player, ref float timer, float distance)
-        {
             timer = cadence;
             player.Arena.Blast(player.Position, distance, damage, push);
             player.Arena.Ring(player.Position, distance, Tint);

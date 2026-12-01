@@ -1,25 +1,27 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace DiceMayhem
 {
-    // Le géant déclenche des pas lourds en mouvement et un piétinement plus puissant au clic.
+    // Le géant privilégie le piétinement puissant dès qu'une cible est à portée.
     public sealed class Titan : MayhemAbility
     {
         [Header("Piétinement")]
         [SerializeField, Min(.01f)] float interval = .59f;
         [SerializeField, Min(.1f)] float range = 4.3f, damage = 36f, force = 22f;
-        [SerializeField, Min(1)] float manualRangeFactor = 1.35f;
+        [FormerlySerializedAs("manualRangeFactor")]
+        [SerializeField, Min(1)] float stompRangeFactor = 1.35f;
 
-        public override void Tick(MayhemPlayer player, ref float timer, float dt)
+        public override void Attack(MayhemPlayer player, ref float timer)
         {
-            if (timer <= 0 && player.Velocity.sqrMagnitude > 6f)
+            if (timer > 0f)
+                return;
+
+            float stompRange = range * stompRangeFactor;
+            if (player.Arena.Nearest(player.Position, stompRange) != null)
+                Stomp(player, ref timer, stompRange, damage * 1.35f);
+            else if (player.Velocity.sqrMagnitude > 6f)
                 Stomp(player, ref timer, range, damage);
-        }
-
-        public override void Press(MayhemPlayer player, ref float timer)
-        {
-            if (timer <= 0)
-                Stomp(player, ref timer, range * manualRangeFactor, damage * 1.35f);
         }
 
         void Stomp(MayhemPlayer player, ref float timer, float radius, float power)

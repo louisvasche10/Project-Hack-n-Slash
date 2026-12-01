@@ -18,6 +18,8 @@ namespace DiceMayhem
         float life, damage;
         bool hostile;
 
+        public float Lifetime => lifetime;
+
         public void Launch(MayhemArena owner, IObjectPool<MayhemShot> originPool, Vector3 origin,
             Vector3 direction, Color color, float speed, float power, bool incoming)
         {

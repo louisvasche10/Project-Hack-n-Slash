@@ -3,13 +3,14 @@ using UnityEngine.InputSystem;
 
 namespace DiceMayhem
 {
-    // Lit la souris, applique la locomotion et héberge l'état temporaire des capacités du D10.
+    // Pilote le déplacement à la souris et les attaques automatiques des faces du D10.
     public sealed class MayhemPlayer : MonoBehaviour
     {
         [Header("Références")]
         [SerializeField] MayhemArena arena;
         [SerializeField] MayhemHud hud;
         [SerializeField] MayhemDoubles doubles;
+        [SerializeField] MayhemSword sword;
         [SerializeField] Transform body, normal, berserker, ball;
         [SerializeField] Renderer[] armor;
         [SerializeField] TrailRenderer trail;
@@ -36,11 +37,12 @@ namespace DiceMayhem
 
         public MayhemArena Arena => arena;
         public MayhemDoubles Doubles => doubles;
-        public Vector3 Aim { get; private set; } = Vector3.forward;
-        public Vector3 AimPoint { get; private set; }
+        public MayhemSword Sword => sword;
+        // Tourner la silhouette garde les clones et l'épée indépendants de la visée du pilote.
+        public Transform Facing => body;
         public Vector3 Position => transform.position;
         public Vector3 Velocity => velocity;
-        public Vector3 Muzzle => Position + Vector3.up * .78f + Aim * .75f;
+        public Vector3 Muzzle => Position + Vector3.up * .78f;
         public float Health { get; private set; }
         public float LifeFraction => Health / maxHealth;
         public float ContactRadius => shape switch
@@ -107,46 +109,38 @@ namespace DiceMayhem
             primaryTimer -= dt;
             secondaryTimer -= dt;
             Mouse mouse = Mouse.current;
-            bool blocked = mouse != null && hud.BlocksPointer(mouse.position.ReadValue());
-            if (mouse != null && !blocked)
-                ReadAim(mouse.position.ReadValue());
-
-            Move(mouse != null && !blocked && mouse.rightButton.isPressed, dt);
-            if (mouse != null && !blocked && (mouse.leftButton.wasPressedThisFrame || mouse.leftButton.isPressed))
+            bool moving = false;
+            Vector3 destination = Position;
+            if (mouse != null && mouse.rightButton.isPressed)
             {
-                primary.Press(this, ref primaryTimer);
-                if (secondary != null)
-                    secondary.Press(this, ref secondaryTimer);
+                Vector2 pointer = mouse.position.ReadValue();
+                Ray ray = arena.Rig.View.ScreenPointToRay(pointer);
+                if (!hud.BlocksPointer(pointer) && new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance))
+                {
+                    moving = true;
+                    destination = ray.GetPoint(distance);
+                }
             }
+            Move(destination, moving, dt);
 
+            // Actualise les positions des doubles et de l'épée avant le prochain déclenchement.
             primary.Tick(this, ref primaryTimer, dt);
+            primary.Attack(this, ref primaryTimer);
             if (secondary != null)
+            {
                 secondary.Tick(this, ref secondaryTimer, dt);
+                secondary.Attack(this, ref secondaryTimer);
+            }
             Animate(dt);
         }
 
-        void ReadAim(Vector2 pointer)
-        {
-            Ray ray = arena.Rig.View.ScreenPointToRay(pointer);
-            if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance))
-                return;
-
-            AimPoint = ray.GetPoint(distance);
-            Vector3 direction = AimPoint - Position;
-            direction.y = 0;
-            if (direction.sqrMagnitude > .018f)
-            {
-                Aim = direction.normalized;
-                transform.forward = Aim;
-            }
-        }
-
         // La sphère garde son inertie et réfléchit sa vitesse sur le bord circulaire de l'arène.
-        void Move(bool held, float dt)
+        void Move(Vector3 destination, bool held, float dt)
         {
             bool pinball = shape == MayhemAbility.Silhouette.Ball;
-            Vector3 difference = AimPoint - Position;
-            difference.y = 0;
+            Vector3 difference = destination - Position;
+            if (difference.sqrMagnitude > .018f)
+                body.forward = difference;
             Vector3 desired = held ? Vector3.ClampMagnitude(difference * 8f, speed * primary.SpeedFactor) : Vector3.zero;
             // L'amortissement utilise des secondes, même si la fréquence d'images change.
             if (pinball && !held)
@@ -181,13 +175,6 @@ namespace DiceMayhem
 
         public void Bounce(Vector3 normal, float energy) => velocity = Vector3.Reflect(velocity, normal) * energy;
 
-        public void Warp(Vector3 target)
-        {
-            transform.position = arena.Clamp(target, ContactRadius);
-            velocity = Vector3.zero;
-            trail.Clear();
-        }
-
         public void Hurt(float damage, bool hostileProjectile)
         {
             if (Health <= 0f || hurtTimer > 0f)
@@ -198,6 +185,8 @@ namespace DiceMayhem
                 return;
 
             Health = Mathf.Max(0f, Health - damage);
+            if (Health <= 0f)
+                sword?.Stop();
             hurtTimer = invulnerability;
             squash = .26f;
             arena.Ring(Position, 2.1f, new Color(1f, .17f, .27f));

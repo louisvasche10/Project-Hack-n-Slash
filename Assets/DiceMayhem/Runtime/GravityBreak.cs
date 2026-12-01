@@ -2,21 +2,24 @@ using UnityEngine;
 
 namespace DiceMayhem
 {
-    // Le puits reste sous le curseur à portée. L'orbite et le recul partagent la simulation des hordes.
+    // Le puits s'ouvre automatiquement sur l'ennemi le plus proche à portée et attire ses voisins.
     public sealed class GravityBreak : MayhemAbility
     {
         [Header("Puits")]
         [SerializeField, Min(.01f)] float interval = .18f;
         [SerializeField, Min(.1f)] float castDistance = 9f, radius = 4.8f, damage = 11f, pull = 10f;
 
-        public override void Press(MayhemPlayer player, ref float timer)
+        public override void Attack(MayhemPlayer player, ref float timer)
         {
             if (timer > 0)
                 return;
 
+            MayhemEnemy target = player.Arena.Nearest(player.Position, castDistance);
+            if (target == null)
+                return;
+
             timer = interval;
-            Vector3 offset = Vector3.ClampMagnitude(player.AimPoint - player.Position, castDistance);
-            Vector3 center = player.Arena.Clamp(player.Position + offset);
+            Vector3 center = target.transform.position;
             player.Arena.Ring(center, radius, Tint, .48f);
             player.Arena.Ring(center, radius * .55f, new Color(.92f, .37f, 1f), .38f);
             // Les fragments suivent une spirale stylisée autour du point d'aspiration.

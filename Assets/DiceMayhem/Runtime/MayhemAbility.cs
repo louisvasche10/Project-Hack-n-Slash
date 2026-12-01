@@ -25,6 +25,7 @@ namespace DiceMayhem
         public virtual void Enter(MayhemPlayer player) { }
         public virtual void Exit(MayhemPlayer player) { }
         public virtual void Tick(MayhemPlayer player, ref float timer, float dt) { }
-        public virtual void Press(MayhemPlayer player, ref float timer) { }
+        // Le joueur appelle cette action automatiquement. Chaque face décide quand elle peut attaquer.
+        public virtual void Attack(MayhemPlayer player, ref float timer) { }
     }
 }

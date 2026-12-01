@@ -125,6 +125,9 @@ namespace DiceMayhem
             }
         }
 
+        // Chaque tireur cherche sa cible à portée réelle du projectile, depuis sa propre position.
+        public MayhemEnemy ShotTarget(Vector3 position, float speed) => Nearest(position, projectile.Lifetime * speed);
+
         public void Fire(Vector3 origin, Vector3 direction, Color color, float speed, float damage, bool hostile = false)
         {
             MayhemShot shot = shots.Get();
@@ -139,10 +142,6 @@ namespace DiceMayhem
 
         public void Ring(Vector3 center, float size, Color color, float life = .36f) =>
             Effect(ring, center + Vector3.up * .10f, Quaternion.identity, new Vector3(size, 1, size), color, life);
-
-        public void Portal(Vector3 center, Vector3 direction, float size, Color color) =>
-            Effect(ring, center + Vector3.up * size, Quaternion.LookRotation(direction) * Quaternion.Euler(90, 0, 0),
-                new Vector3(size, 1, size), color, .43f);
 
         public void Bolt(Vector3 from, Vector3 to, Color color)
         {

@@ -27,9 +27,12 @@ namespace DiceMayhem
 
         public bool IsShooter => shooter;
         public bool Alive => health > 0f;
+        public uint SpawnVersion { get; private set; }
 
         public void Spawn(MayhemArena owner, Vector3 point)
         {
+            // Une créature recyclée constitue une nouvelle cible pour le balayage en cours.
+            SpawnVersion++;
             arena = owner;
             transform.SetPositionAndRotation(point, Quaternion.identity);
             transform.localScale = Vector3.one * size;
